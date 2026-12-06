@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributors wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10243a;
+    --text: #eef3f6;
+    --muted: #9db2c3;
+    --c1: #ffd23f;
+    --c2: #7bdff2;
+    --c3: #f7a1c4;
+    --font: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.5rem;
+    overflow: hidden;
+  }
+  header { padding: 0 1.5rem; text-align: center; }
+  h1 { font-size: clamp(2rem, 6vw, 4.5rem); font-weight: 800; margin: 0 0 .5rem; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--muted); font-size: 1.1rem; }
+  .rows { display: flex; flex-direction: column; gap: 1.25rem; }
+  .row { overflow: hidden; white-space: nowrap; }
+  .track {
+    display: inline-flex;
+    gap: 3rem;
+    padding-right: 3rem;
+    animation: scroll var(--dur, 40s) linear infinite;
+  }
+  .row.reverse .track { animation-direction: reverse; }
+  .row:hover .track { animation-play-state: paused; }
+  .name { font-size: clamp(1.5rem, 4vw, 3rem); font-weight: 800; }
+  .row:nth-child(1) .name { color: var(--c1); }
+  .row:nth-child(2) .name { color: var(--c2); }
+  .row:nth-child(3) .name { color: var(--c3); }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+  #status { text-align: center; color: var(--muted); padding: 0 1.5rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .track { animation: none; flex-wrap: wrap; white-space: normal; }
+    .row { overflow: visible; white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Contributors wall</h1>
+  <p>Add your name with a pull request. Once it is merged, it appears here.</p>
+</header>
+<div class="rows" id="rows" aria-label="List of contributors"></div>
+<p id="status" role="status"></p>
+
+<script>
+(async function () {
+  const rows = document.getElementById("rows");
+  const status = document.getElementById("status");
+  let names = [];
+  try {
+    const res = await fetch("names.json", { cache: "no-store" });
+    names = await res.json();
+  } catch (e) {
+    status.textContent = "Could not load names.json. Open this page through a web server or GitHub Pages.";
+    return;
+  }
+  if (!names.length) {
+    status.textContent = "No names yet. Be the first to add yours.";
+    return;
+  }
+
+  // Make sure each track is long enough to loop without gaps.
+  const copies = Math.max(2, Math.ceil(12 / names.length));
+  function buildRow(list, reverse, duration) {
+    const row = document.createElement("div");
+    row.className = "row" + (reverse ? " reverse" : "");
+    const track = document.createElement("div");
+    track.className = "track";
+    track.style.setProperty("--dur", duration + "s");
+    // Two identical halves: the animation moves exactly -50% for a seamless loop.
+    for (let half = 0; half < 2; half++) {
+      for (let c = 0; c < copies; c++) {
+        list.forEach(function (n) {
+          const s = document.createElement("span");
+          s.className = "name";
+          s.textContent = n; // textContent keeps names from injecting HTML
+          track.appendChild(s);
+        });
+      }
+    }
+    row.appendChild(track);
+    return row;
+  }
+
+  function rotate(arr, k) { k = k % arr.length; return arr.slice(k).concat(arr.slice(0, k)); }
+  rows.appendChild(buildRow(names, false, 40));
+  rows.appendChild(buildRow(rotate(names, Math.floor(names.length / 3)), true, 50));
+  rows.appendChild(buildRow(rotate(names, Math.floor(names.length * 2 / 3)), false, 35));
+})();
+</script>
+</body>
+</html>
