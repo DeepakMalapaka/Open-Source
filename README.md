@@ -29,4 +29,4 @@ Browsers block `fetch` on local files, so use a small server:
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then open https://open-source-dpbq.onrender.com.
